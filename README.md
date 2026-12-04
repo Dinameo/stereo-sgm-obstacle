@@ -58,7 +58,7 @@ Rectified Stereo Pair (I_L, I_R)
 
 ## Installation
 
-Requires **Python 3.10+**.
+Requires **Python 3.11+**.
 
 ```bash
 pip install -e ".[dev]"

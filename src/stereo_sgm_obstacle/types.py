@@ -119,7 +119,14 @@ class DisparityResult:
     disparity_right: NDArray[np.float32] | None = None
     valid_mask: NDArray[np.bool_] | None = None
     occluded_mask: NDArray[np.bool_] | None = None
+    runtime_ms: float = 0.0
+    method: str = ""
     metadata: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def disparity(self) -> NDArray[np.float32]:
+        """Alias for the primary (left-view) disparity map."""
+        return self.disparity_left
 
 
 @dataclass(frozen=True)

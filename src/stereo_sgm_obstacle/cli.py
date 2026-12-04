@@ -6,11 +6,27 @@ import argparse
 from collections.abc import Sequence
 
 from stereo_sgm_obstacle import __version__
+from stereo_sgm_obstacle.synthetic import generate_synthetic_scene, save_synthetic_scene
+
+
+def _handle_synth(args: argparse.Namespace) -> int:
+    scene = generate_synthetic_scene(
+        seed=args.seed,
+        noise_std=args.noise_std,
+        right_gain=args.right_gain,
+        right_bias=args.right_bias,
+    )
+    out_path = save_synthetic_scene(scene, args.out)
+    print(
+        f"[stereo-sgm-obstacle synth] Saved synthetic stereo scene "
+        f"({scene.camera.width}x{scene.camera.height}, {len(scene.gt_obstacles)} obstacles, "
+        f"seed={scene.seed}) to {out_path}"
+    )
+    return 0
 
 
 def _handle_placeholder(args: argparse.Namespace) -> int:
     phase_map = {
-        "synth": "Phase 2 (Synthetic stereo scene generator & ground-truth disparity)",
         "run": "Phase 3-4 (Census + SGM + LRC + Subpixel + U/V-Disparity 3D obstacle pipeline)",
         "eval": "Phase 4-5 (Quantitative evaluation on synthetic & real stereo benchmarks)",
         "download": "Phase 5 (Real stereo dataset downloader)",
@@ -18,7 +34,7 @@ def _handle_placeholder(args: argparse.Namespace) -> int:
     target = phase_map.get(args.command, "upcoming phase")
     print(
         f"[stereo-sgm-obstacle v{__version__}] Subcommand '{args.command}' is scaffolded "
-        f"in Phase 1 and scheduled for {target}."
+        f"and scheduled for {target}."
     )
     return 0
 
@@ -45,11 +61,37 @@ def build_parser() -> argparse.ArgumentParser:
         help="Generate synthetic rectified stereo pairs with ground-truth disparity and 3D boxes.",
     )
     synth_parser.add_argument(
+        "--out",
         "--output-dir",
+        dest="out",
         default="outputs/synth",
-        help="Directory to write synthetic stereo pairs and metadata.",
+        help="Directory to write synthetic stereo pairs and ground-truth files.",
     )
-    synth_parser.set_defaults(func=_handle_placeholder)
+    synth_parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Deterministic random seed for texture and noise generation.",
+    )
+    synth_parser.add_argument(
+        "--noise-std",
+        type=float,
+        default=2.0,
+        help="Gaussian noise standard deviation (gray levels).",
+    )
+    synth_parser.add_argument(
+        "--right-gain",
+        type=float,
+        default=1.0,
+        help="Multiplicative brightness gain on the right image.",
+    )
+    synth_parser.add_argument(
+        "--right-bias",
+        type=float,
+        default=0.0,
+        help="Additive brightness bias on the right image.",
+    )
+    synth_parser.set_defaults(func=_handle_synth)
 
     run_parser = subparsers.add_parser(
         "run",
