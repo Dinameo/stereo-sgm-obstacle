@@ -2,61 +2,73 @@
 
 **Pure Mathematical Stereo Vision for 3D Obstacle Detection — 0% AI / ML / Deep Learning.**
 
-`stereo-sgm-obstacle` implements an end-to-end, deterministic, geometry-driven stereo vision pipeline from scratch in Python using only numerical and classical image-processing primitives (`numpy`, `scipy`, `opencv-python-headless`, `matplotlib`):
-
-1. **Census Transform** & Hamming-distance matching cost volume
-2. **Semi-Global Matching (SGM)** multi-path dynamic programming cost aggregation
-3. **Left-Right Consistency (LRC)** occlusion filtering, uniqueness check, parabolic **subpixel refinement**, and median filtering
-4. **V-Disparity** linear ground-plane estimation & **U-Disparity** vertical obstacle projection
-5. **3D Reprojection** (`X, Y, Z` bounding boxes in camera coordinates) & quantitative evaluation
+`stereo-sgm-obstacle` is a deterministic, geometry-driven stereo vision and 3D obstacle detection pipeline implemented from scratch in vectorized NumPy + SciPy + OpenCV (classical primitives only — zero neural networks, zero learned weights, zero `cv2.dnn`).
 
 ---
 
 ## Zero-AI / Zero-ML Guarantee
 
-This repository strictly enforces **0% AI / Machine Learning / Deep Learning**:
 - **Allowed runtime dependencies:** `numpy`, `scipy`, `opencv-python-headless`, `matplotlib`
 - **Allowed dev dependencies:** `pytest`
-- **Automated enforcement:** `tests/test_smoke.py` runs an AST guard across `src/` and a `pyproject.toml` dependency guard to reject any AI/ML/DL package (`torch`, `tensorflow`, `keras`, `onnx`, `onnxruntime`, `scikit-learn`, `ultralytics`, `transformers`, `timm`, `jax`, `flax`, `mediapipe`, `lightgbm`, `xgboost`, `catboost`, and `cv2.dnn`).
+- **Automated CI/Test enforcement:** `tests/test_smoke.py` inspects the full AST of every file in `src/` and parses `pyproject.toml` to guarantee **0%** usage of `torch`, `tensorflow`, `keras`, `onnx`, `onnxruntime`, `scikit-learn`, `ultralytics`, `transformers`, `timm`, `jax`, `flax`, `mediapipe`, `lightgbm`, `xgboost`, `catboost`, and `cv2.dnn`.
 
 ---
 
-## Pipeline Architecture
+## Mathematical Pipeline Architecture
 
 ```text
 Rectified Stereo Pair (I_L, I_R)
         │
         ▼
-[1] Census Transform (5x5 bit-string) + Hamming Cost Volume C(u, v, d)
+[1] Census Transform (5x5 uint32 / 7x7 uint64) + LUT16 Hamming Cost Volume C_L(y, x, d)
         │
         ▼
-[2] Semi-Global Matching (SGM: 4/8-direction DP with penalties P1, P2)
+[2] Semi-Global Matching (4/8-path DP, int32 accumulators, P1=8, P2=32, optional adaptive P2)
         │
         ▼
-[3] Winner-Takes-All + Uniqueness + LRC Occlusion Check + Parabolic Subpixel
+[3] Winner-Takes-All + Parabolic Sub-Pixel + Left-Right Consistency (LRC, C_R reused from C_L)
+    + Horizontal Background Occlusion Fill + Selective 3x3 Median Filter
         │
         ▼
-[4] V-Disparity (Ground Plane d_g(v) = a*v + b) & U-Disparity (Obstacle Peaks)
+[4] V-Disparity Weighted RANSAC + WLS Ground Fit (d_g(v) = a*v + b)
+    & U-Disparity Obstacle Segmentation (Morph Close 3x5 + Connected Components)
         │
         ▼
-[5] Connected Components + Pinhole Stereo Triangulation (Z = f*B / d) -> Obstacle3D[]
+[5] Epipolar Triangulation (Z = f*B / (d + d_offs)) -> Robust 2D/3D Obstacle3D[] Bounding Boxes
 ```
 
 ---
 
-## 5-Phase Roadmap
+## Quantitative Benchmark Highlights
 
-| Phase | Branch | Scope | Status |
-| :--- | :--- | :--- | :--- |
-| **Phase 1** | `chore/init-repo` | Repo scaffolding (`src/` layout), typed dataclasses, default configs, CLI skeleton, Zero-AI AST & `pyproject.toml` guard | In Progress |
-| **Phase 2** | `feat/synthetic-scene` | Deterministic synthetic stereo scene generator (road plane + 3D obstacles + ground-truth disparity & 3D boxes) | Planned |
-| **Phase 3** | `feat/sgm-matcher` | Pure mathematical Census + SGM + LRC + parabolic subpixel disparity estimator | Planned |
-| **Phase 4** | `feat/uv-disparity-obstacles` | V-disparity ground modeling, U-disparity obstacle extraction, 3D bounding boxes, synthetic metrics | Planned |
-| **Phase 5** | `feat/real-eval-and-docs` | Real-world public stereo benchmark download, end-to-end validation, visual artifacts (`docs/assets/*.png`) | Planned |
+All metrics below are reproduced directly from [`docs/results/ablation_results.json`](docs/results/ablation_results.json) and [`docs/results/ablation_results.csv`](docs/results/ablation_results.csv) (see [docs/evaluation.md](docs/evaluation.md) for the complete 16-row table and SHA-256 dataset manifest):
+
+| Scene | SAD Baseline MAE (px) | SAD Bad-2.0 (%) | Full Pipeline MAE (px) | Full Bad-2.0 (%) | Full Bad-3.0 (%) | Ground F1 | Obstacle F1 | 3D Obstacles |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `synthetic_clean` (`320x240`) | 0.4774 | 1.694 | **0.2109** | **0.425** | **0.344** | **0.9426** | **0.8872** | **4 / 4** |
+| `synthetic_illum_shift` (`320x240`, gain `1.10`, bias `+10`) | 17.6760 | 88.297 | **0.2589** | **0.500** | **0.410** | **0.9438** | **0.8853** | **4 / 4** |
+| `middlebury_cones` (`450x375` real) | 3.8662 | 23.650 | **0.8139** | **7.776** | **6.656** | — | — | — |
+| `middlebury_teddy` (`450x375` real) | 4.3508 | 26.511 | **0.9785** | **8.291** | **5.310** | — | — | — |
 
 ---
 
-## Installation
+## Visual Verification Gallery
+
+### 1. Synthetic & Real Middlebury 2003 Contact Sheet
+![Stereo Contact Sheet](docs/assets/01_stereo_contact_sheet.png)
+
+### 2. Disparity Ablation: GT vs. SAD Baseline vs. Full SGM Pipeline
+![Disparity Ablation Comparison](docs/assets/02_disparity_ablation_comparison.png)
+
+### 3. U/V-Disparity Ground Modeling, Segmentation & 3D Obstacle Localization
+![U/V-Disparity and 3D Obstacles](docs/assets/03_uv_disparity_obstacles_3d.png)
+
+### 4. Quantitative Ablation Metrics (MAE, Bad-2.0%, Bad-3.0%, Runtime)
+![Ablation Metrics Chart](docs/assets/04_ablation_metrics_chart.png)
+
+---
+
+## Installation & CLI Usage
 
 Requires **Python 3.11+**.
 
@@ -64,35 +76,41 @@ Requires **Python 3.11+**.
 pip install -e ".[dev]"
 ```
 
----
+Run all 5 CLI commands:
 
-## Running Tests & CLI
+```bash
+# 1. Generate deterministic synthetic stereo pair + ground truth
+stereo-sgm-obstacle synth --out outputs/synth --seed 42 --noise-std 1.0 --right-gain 1.10 --right-bias 10.0
 
-Run the test suite (including the Zero-AI AST & dependency guards):
+# 2. Download & verify Middlebury Stereo 2003 real benchmark scenes (8/8 unique SHA-256)
+stereo-sgm-obstacle download --out data/real_stereo
+
+# 3. Run full Census + SGM + LRC + Subpixel + U/V-Disparity 3D obstacle detection
+stereo-sgm-obstacle run --out outputs/run --num-paths 8
+
+# 4. Run full 4-method x 4-scene quantitative ablation benchmark
+stereo-sgm-obstacle eval --data-dir data/real_stereo --out outputs
+
+# 5. Generate all 4 high-DPI verification PNG figures from ablation_results.json
+stereo-sgm-obstacle visualize --data-dir data/real_stereo --results docs/results/ablation_results.json --out docs/assets
+```
+
+Run the complete test suite (including Zero-AI AST & `pyproject.toml` guards and documentation consistency checks):
 
 ```bash
 pytest -v
 ```
 
-Check the CLI:
-
-```bash
-stereo-sgm-obstacle --version
-stereo-sgm-obstacle --help
-```
-
-Planned subcommands:
-- `stereo-sgm-obstacle synth` — Generate synthetic stereo pairs with ground truth
-- `stereo-sgm-obstacle run` — Run SGM + U/V-disparity 3D obstacle detection
-- `stereo-sgm-obstacle eval` — Evaluate disparity and 3D obstacle metrics
-- `stereo-sgm-obstacle download` — Download public real-world stereo samples
-
 ---
 
 ## Documentation & Dataset Attribution
 
-See [docs/plan.md](docs/plan.md) for the full 5-phase engineering specification, verified mathematical formulas, acceptance criteria, and Git branching workflow.
+- Technical architecture & verified mathematical formulas: [docs/plan.md](docs/plan.md)
+- Full 16-row quantitative evaluation & SHA-256 manifest: [docs/evaluation.md](docs/evaluation.md)
+- Raw reproducible metrics: [docs/results/ablation_results.json](docs/results/ablation_results.json), [docs/results/ablation_results.csv](docs/results/ablation_results.csv)
 
 ### Real-World Benchmark Datasets
-- **Middlebury Stereo 2003** (`cones`, `teddy` quarter-size $450 \times 375$): D. Scharstein and R. Szeliski, *"High-Accuracy Stereo Depth Maps Using Structured Light,"* IEEE CVPR 2003.
-- **Middlebury Stereo 2014** (`Adirondack-perfect`, optional 3D calibrated evaluation): D. Scharstein et al., *"High-Resolution Stereo Datasets with Subpixel-Accurate Ground Truth,"* GCPR 2014.
+- **Middlebury Stereo 2003** (`cones`, `teddy` quarter-size $450 \times 375$, permission granted to use and publish images & disparity maps with attribution):
+  D. Scharstein and R. Szeliski, *"High-Accuracy Stereo Depth Maps Using Structured Light,"* IEEE CVPR 2003.
+- **Middlebury Stereo 2014** (`Adirondack-perfect`, optional 3D calibrated evaluation):
+  D. Scharstein et al., *"High-Resolution Stereo Datasets with Subpixel-Accurate Ground Truth,"* GCPR 2014.

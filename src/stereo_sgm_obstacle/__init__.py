@@ -69,6 +69,7 @@ from stereo_sgm_obstacle.uv_disparity import (
     fit_ground_plane_v_disparity,
     segment_ground_and_obstacles,
 )
+from stereo_sgm_obstacle.visualization import ASSET_FILENAMES, generate_verification_assets
 
 __version__ = "0.1.0"
 
@@ -127,4 +128,6 @@ __all__ = [
     "AblationRow",
     "run_ablation_suite",
     "save_ablation_results",
+    "ASSET_FILENAMES",
+    "generate_verification_assets",
 ]

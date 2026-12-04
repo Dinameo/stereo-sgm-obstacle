@@ -15,6 +15,7 @@ from stereo_sgm_obstacle import __version__
 from stereo_sgm_obstacle.datasets import download_middlebury_2003
 from stereo_sgm_obstacle.evaluation import run_ablation_suite
 from stereo_sgm_obstacle.pipeline import run_stereo_obstacle_pipeline
+from stereo_sgm_obstacle.visualization import generate_verification_assets
 from stereo_sgm_obstacle.synthetic import (
     default_synthetic_scene_camera,
     generate_synthetic_scene,
@@ -140,6 +141,20 @@ def _handle_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def _handle_visualize(args: argparse.Namespace) -> int:
+    paths = generate_verification_assets(
+        results_json_path=args.results,
+        out_dir=args.out,
+        data_dir=args.data_dir,
+        seed=args.seed,
+        dpi=args.dpi,
+    )
+    print(
+        f"[stereo-sgm-obstacle visualize] Generated {len(paths)} verification PNGs in {args.out}"
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct the top-level CLI argument parser."""
     parser = argparse.ArgumentParser(
@@ -247,6 +262,31 @@ def build_parser() -> argparse.ArgumentParser:
     )
     download_parser.add_argument("--force", action="store_true", help="Re-download existing files.")
     download_parser.set_defaults(func=_handle_download)
+
+    viz_parser = subparsers.add_parser(
+        "visualize",
+        help="Generate 4 high-DPI verification PNG figures directly from ablation_results.json.",
+    )
+    viz_parser.add_argument(
+        "--data-dir",
+        default=None,
+        help="Directory containing Middlebury 2003 scenes (e.g. data/real_stereo).",
+    )
+    viz_parser.add_argument(
+        "--results",
+        default="docs/results/ablation_results.json",
+        help="Path to ablation_results.json.",
+    )
+    viz_parser.add_argument(
+        "--out",
+        "--output-dir",
+        dest="out",
+        default="docs/assets",
+        help="Output directory for the 4 verification PNG assets.",
+    )
+    viz_parser.add_argument("--seed", type=int, default=42, help="Deterministic seed.")
+    viz_parser.add_argument("--dpi", type=int, default=160, help="Output PNG DPI (>=150).")
+    viz_parser.set_defaults(func=_handle_visualize)
 
     return parser
 
