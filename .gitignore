@@ -1,0 +1,30 @@
+# Data & generated artifacts
+data/
+outputs/
+
+# Documentation assets explicitly allowed
+!docs/assets/
+!docs/assets/*.png
+
+# Python build / cache / virtual environments
+__pycache__/
+*.py[cod]
+*.pyc
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+*.egg
+.coverage
+htmlcov/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
