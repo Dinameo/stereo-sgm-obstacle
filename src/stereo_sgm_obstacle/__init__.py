@@ -17,6 +17,20 @@ from stereo_sgm_obstacle.config import (
     default_synthetic_config,
     default_uv_config,
 )
+from stereo_sgm_obstacle.datasets import (
+    MiddleburyScene,
+    compute_file_sha256,
+    decode_middlebury_2003_disparity,
+    download_middlebury_2003,
+    load_middlebury_2003_scene,
+    verify_unique_sha256,
+)
+from stereo_sgm_obstacle.evaluation import (
+    CSV_COLUMNS,
+    AblationRow,
+    run_ablation_suite,
+    save_ablation_results,
+)
 from stereo_sgm_obstacle.metrics import evaluate_disparity, evaluate_segmentation
 from stereo_sgm_obstacle.pipeline import run_stereo_obstacle_pipeline
 from stereo_sgm_obstacle.rectification import (
@@ -103,4 +117,14 @@ __all__ = [
     "compute_u_disparity",
     "detect_obstacles_3d",
     "run_stereo_obstacle_pipeline",
+    "MiddleburyScene",
+    "compute_file_sha256",
+    "verify_unique_sha256",
+    "decode_middlebury_2003_disparity",
+    "download_middlebury_2003",
+    "load_middlebury_2003_scene",
+    "CSV_COLUMNS",
+    "AblationRow",
+    "run_ablation_suite",
+    "save_ablation_results",
 ]

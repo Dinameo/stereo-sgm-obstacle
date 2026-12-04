@@ -12,6 +12,8 @@ import cv2
 import numpy as np
 
 from stereo_sgm_obstacle import __version__
+from stereo_sgm_obstacle.datasets import download_middlebury_2003
+from stereo_sgm_obstacle.evaluation import run_ablation_suite
 from stereo_sgm_obstacle.pipeline import run_stereo_obstacle_pipeline
 from stereo_sgm_obstacle.synthetic import (
     default_synthetic_scene_camera,
@@ -108,15 +110,32 @@ def _handle_run(args: argparse.Namespace) -> int:
     return 0
 
 
-def _handle_placeholder(args: argparse.Namespace) -> int:
-    phase_map = {
-        "eval": "Phase 4-5 (Quantitative evaluation on synthetic & real stereo benchmarks)",
-        "download": "Phase 5 (Real stereo dataset downloader)",
-    }
-    target = phase_map.get(args.command, "upcoming phase")
+def _handle_download(args: argparse.Namespace) -> int:
+    if not args.out:
+        print(
+            "[stereo-sgm-obstacle download] Pass --out <dir> (e.g. --out data/real_stereo) "
+            "to download Middlebury 2003 cones and teddy stereo scenes."
+        )
+        return 0
+
+    manifest = download_middlebury_2003(args.out, force=args.force)
     print(
-        f"[stereo-sgm-obstacle v{__version__}] Subcommand '{args.command}' is scaffolded "
-        f"and scheduled for {target}."
+        f"[stereo-sgm-obstacle download] Verified {manifest['total_files']} files "
+        f"({manifest['unique_sha256_count']} unique SHA-256) in {args.out}"
+    )
+    return 0
+
+
+def _handle_eval(args: argparse.Namespace) -> int:
+    payload = run_ablation_suite(
+        data_dir=args.data_dir,
+        out_dir=args.out,
+        include_real=not args.synthetic_only,
+        seed=args.seed,
+    )
+    print(
+        f"[stereo-sgm-obstacle eval] Completed {len(payload['results'])} ablation rows; "
+        f"saved JSON/CSV to {args.out}"
     )
     return 0
 
@@ -191,17 +210,43 @@ def build_parser() -> argparse.ArgumentParser:
 
     eval_parser = subparsers.add_parser(
         "eval",
-        help="Evaluate disparity accuracy (MAE, RMSE, Bad-1px/Bad-2px) and 3D obstacle metrics.",
+        help="Evaluate ablation suite across synthetic and Middlebury 2003 real stereo scenes.",
     )
-    eval_parser.add_argument("--dataset-dir", default="data", help="Directory containing stereo pairs and GT.")
-    eval_parser.set_defaults(func=_handle_placeholder)
+    eval_parser.add_argument(
+        "--data-dir",
+        "--dataset-dir",
+        dest="data_dir",
+        default=None,
+        help="Directory containing Middlebury 2003 scenes (e.g. data/real_stereo).",
+    )
+    eval_parser.add_argument(
+        "--out",
+        "--output-dir",
+        dest="out",
+        default="outputs",
+        help="Output directory for ablation_results.json and ablation_results.csv.",
+    )
+    eval_parser.add_argument(
+        "--synthetic-only",
+        action="store_true",
+        help="Run ablation only on synthetic scenes (skip real datasets).",
+    )
+    eval_parser.add_argument("--seed", type=int, default=42, help="Deterministic seed.")
+    eval_parser.set_defaults(func=_handle_eval)
 
     download_parser = subparsers.add_parser(
         "download",
-        help="Download public real-world stereo benchmark samples (e.g. Middlebury).",
+        help="Download public real-world stereo benchmark samples (Middlebury 2003).",
     )
-    download_parser.add_argument("--dest", default="data", help="Destination directory for samples.")
-    download_parser.set_defaults(func=_handle_placeholder)
+    download_parser.add_argument(
+        "--out",
+        "--dest",
+        dest="out",
+        default=None,
+        help="Destination directory for downloaded Middlebury 2003 samples.",
+    )
+    download_parser.add_argument("--force", action="store_true", help="Re-download existing files.")
+    download_parser.set_defaults(func=_handle_download)
 
     return parser
 
