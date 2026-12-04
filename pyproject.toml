@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=77.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stereo-sgm-obstacle"
+version = "0.1.0"
+description = "Pure mathematical stereo vision (Census + SGM + LRC + Subpixel + U/V-Disparity) for 3D obstacle detection with 0% AI/ML/DL."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+    { name = "Dinameo" },
+]
+keywords = [
+    "stereo-vision",
+    "semi-global-matching",
+    "sgm",
+    "census-transform",
+    "u-v-disparity",
+    "obstacle-detection",
+    "computer-vision",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "opencv-python-headless>=4.8",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+]
+
+[project.scripts]
+stereo-sgm-obstacle = "stereo_sgm_obstacle.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
