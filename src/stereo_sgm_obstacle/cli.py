@@ -4,9 +4,21 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
+from dataclasses import asdict
+import json
+from pathlib import Path
+
+import cv2
+import numpy as np
 
 from stereo_sgm_obstacle import __version__
-from stereo_sgm_obstacle.synthetic import generate_synthetic_scene, save_synthetic_scene
+from stereo_sgm_obstacle.pipeline import run_stereo_obstacle_pipeline
+from stereo_sgm_obstacle.synthetic import (
+    default_synthetic_scene_camera,
+    generate_synthetic_scene,
+    save_synthetic_scene,
+)
+from stereo_sgm_obstacle.types import SGMConfig, StereoCameraParams, UVDisparityConfig
 
 
 def _handle_synth(args: argparse.Namespace) -> int:
@@ -25,9 +37,79 @@ def _handle_synth(args: argparse.Namespace) -> int:
     return 0
 
 
+def _handle_run(args: argparse.Namespace) -> int:
+    out_path = Path(args.out)
+    out_path.mkdir(parents=True, exist_ok=True)
+
+    if args.left and args.right:
+        left = cv2.imread(str(args.left), cv2.IMREAD_GRAYSCALE)
+        right = cv2.imread(str(args.right), cv2.IMREAD_GRAYSCALE)
+        if left is None or right is None:
+            raise FileNotFoundError(f"Could not read stereo pair: left={args.left}, right={args.right}")
+        h, w = left.shape[:2]
+        camera = StereoCameraParams(
+            fx=args.fx,
+            fy=args.fy,
+            cx=args.cx if args.cx is not None else w / 2.0,
+            cy=args.cy if args.cy is not None else h / 2.0,
+            baseline_m=args.baseline,
+            width=w,
+            height=h,
+        )
+    else:
+        scene = generate_synthetic_scene(
+            seed=args.seed,
+            noise_std=args.noise_std,
+            right_gain=args.right_gain,
+            right_bias=args.right_bias,
+        )
+        left = scene.left
+        right = scene.right
+        camera = scene.camera
+
+    sgm_cfg = SGMConfig(
+        max_disparity=args.max_disparity,
+        census_window=args.census_window,
+        p1=args.p1,
+        p2=args.p2,
+        num_paths=args.num_paths,
+        use_lrc=not args.no_lrc,
+        subpixel_refinement=not args.no_subpixel,
+        fill_occlusions=not args.no_fill,
+        adaptive_p2=args.adaptive_p2,
+    )
+    uv_cfg = UVDisparityConfig()
+
+    output = run_stereo_obstacle_pipeline(left, right, camera, sgm_cfg, uv_cfg, seed=args.seed)
+
+    disp = output.disparity.disparity
+    np.save(out_path / "disparity.npy", disp)
+    max_d = float(max(sgm_cfg.max_disparity - 1, 1))
+    disp_vis = np.clip((disp / max_d) * 255.0, 0.0, 255.0).astype(np.uint8)
+    cv2.imwrite(str(out_path / "disparity_vis.png"), disp_vis)
+    if output.ground_mask is not None:
+        cv2.imwrite(str(out_path / "ground_mask.png"), output.ground_mask.astype(np.uint8) * 255)
+    if output.obstacle_mask is not None:
+        cv2.imwrite(str(out_path / "obstacle_mask.png"), output.obstacle_mask.astype(np.uint8) * 255)
+
+    payload = {
+        "method": output.disparity.method,
+        "camera": asdict(camera),
+        "ground_model": asdict(output.ground_model) if output.ground_model else None,
+        "obstacles": [asdict(obs) for obs in output.obstacles],
+        "timings_ms": output.timings_ms,
+    }
+    (out_path / "obstacles.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    print(
+        f"[stereo-sgm-obstacle run] Detected {len(output.obstacles)} 3D obstacles in "
+        f"{output.timings_ms.get('total', 0.0):.1f} ms; outputs saved to {out_path}"
+    )
+    return 0
+
+
 def _handle_placeholder(args: argparse.Namespace) -> int:
     phase_map = {
-        "run": "Phase 3-4 (Census + SGM + LRC + Subpixel + U/V-Disparity 3D obstacle pipeline)",
         "eval": "Phase 4-5 (Quantitative evaluation on synthetic & real stereo benchmarks)",
         "download": "Phase 5 (Real stereo dataset downloader)",
     }
@@ -67,65 +149,58 @@ def build_parser() -> argparse.ArgumentParser:
         default="outputs/synth",
         help="Directory to write synthetic stereo pairs and ground-truth files.",
     )
-    synth_parser.add_argument(
-        "--seed",
-        type=int,
-        default=42,
-        help="Deterministic random seed for texture and noise generation.",
-    )
-    synth_parser.add_argument(
-        "--noise-std",
-        type=float,
-        default=2.0,
-        help="Gaussian noise standard deviation (gray levels).",
-    )
-    synth_parser.add_argument(
-        "--right-gain",
-        type=float,
-        default=1.0,
-        help="Multiplicative brightness gain on the right image.",
-    )
-    synth_parser.add_argument(
-        "--right-bias",
-        type=float,
-        default=0.0,
-        help="Additive brightness bias on the right image.",
-    )
+    synth_parser.add_argument("--seed", type=int, default=42, help="Deterministic random seed.")
+    synth_parser.add_argument("--noise-std", type=float, default=2.0, help="Gaussian noise std.")
+    synth_parser.add_argument("--right-gain", type=float, default=1.0, help="Right-view gain.")
+    synth_parser.add_argument("--right-bias", type=float, default=0.0, help="Right-view bias.")
     synth_parser.set_defaults(func=_handle_synth)
 
+    default_cam = default_synthetic_scene_camera()
     run_parser = subparsers.add_parser(
         "run",
         help="Run Census + SGM + U/V-Disparity 3D obstacle detection on a stereo pair.",
     )
-    run_parser.add_argument("--left", help="Path to rectified left image.")
+    run_parser.add_argument("--left", help="Path to rectified left image (omit to run on synthetic scene).")
     run_parser.add_argument("--right", help="Path to rectified right image.")
     run_parser.add_argument(
+        "--out",
         "--output-dir",
+        dest="out",
         default="outputs/run",
-        help="Directory to write disparity, U/V-disparity, and 3D obstacle outputs.",
+        help="Directory to write disparity, masks, and 3D obstacle JSON.",
     )
-    run_parser.set_defaults(func=_handle_placeholder)
+    run_parser.add_argument("--max-disparity", type=int, default=64, help="Maximum disparity (px).")
+    run_parser.add_argument("--census-window", type=int, choices=[5, 7], default=5, help="Census window size.")
+    run_parser.add_argument("--p1", type=float, default=8.0, help="SGM small disparity penalty P1.")
+    run_parser.add_argument("--p2", type=float, default=32.0, help="SGM large disparity penalty P2.")
+    run_parser.add_argument("--num-paths", type=int, choices=[4, 8], default=8, help="Number of SGM paths.")
+    run_parser.add_argument("--no-lrc", action="store_true", help="Disable Left-Right Consistency check.")
+    run_parser.add_argument("--no-subpixel", action="store_true", help="Disable parabolic sub-pixel refinement.")
+    run_parser.add_argument("--no-fill", action="store_true", help="Disable occlusion filling.")
+    run_parser.add_argument("--adaptive-p2", action="store_true", help="Enable gradient-adaptive P2.")
+    run_parser.add_argument("--fx", type=float, default=default_cam.fx, help="Focal length fx (px).")
+    run_parser.add_argument("--fy", type=float, default=default_cam.fy, help="Focal length fy (px).")
+    run_parser.add_argument("--cx", type=float, default=None, help="Principal point cx (px).")
+    run_parser.add_argument("--cy", type=float, default=None, help="Principal point cy (px).")
+    run_parser.add_argument("--baseline", type=float, default=default_cam.baseline_m, help="Stereo baseline (m).")
+    run_parser.add_argument("--seed", type=int, default=42, help="Seed for synthetic fallback / RANSAC.")
+    run_parser.add_argument("--noise-std", type=float, default=0.0, help="Synthetic noise std.")
+    run_parser.add_argument("--right-gain", type=float, default=1.0, help="Synthetic right-view gain.")
+    run_parser.add_argument("--right-bias", type=float, default=0.0, help="Synthetic right-view bias.")
+    run_parser.set_defaults(func=_handle_run)
 
     eval_parser = subparsers.add_parser(
         "eval",
         help="Evaluate disparity accuracy (MAE, RMSE, Bad-1px/Bad-2px) and 3D obstacle metrics.",
     )
-    eval_parser.add_argument(
-        "--dataset-dir",
-        default="data",
-        help="Directory containing stereo pairs and ground truth.",
-    )
+    eval_parser.add_argument("--dataset-dir", default="data", help="Directory containing stereo pairs and GT.")
     eval_parser.set_defaults(func=_handle_placeholder)
 
     download_parser = subparsers.add_parser(
         "download",
-        help="Download public real-world stereo benchmark samples (e.g. Middlebury/KITTI).",
+        help="Download public real-world stereo benchmark samples (e.g. Middlebury).",
     )
-    download_parser.add_argument(
-        "--dest",
-        default="data",
-        help="Destination directory for downloaded stereo samples.",
-    )
+    download_parser.add_argument("--dest", default="data", help="Destination directory for samples.")
     download_parser.set_defaults(func=_handle_placeholder)
 
     return parser

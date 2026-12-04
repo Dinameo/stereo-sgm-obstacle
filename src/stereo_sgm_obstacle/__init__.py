@@ -1,6 +1,13 @@
 """Pure mathematical stereo vision (Census + SGM + U/V-Disparity) for 3D obstacle detection."""
 
 from stereo_sgm_obstacle.baseline import compute_sad_disparity, compute_ssd_disparity
+from stereo_sgm_obstacle.census import (
+    LUT16,
+    compute_census_block_disparity,
+    compute_census_transform,
+    compute_hamming_cost_volume,
+    derive_right_cost_volume,
+)
 from stereo_sgm_obstacle.config import (
     PipelineConfig,
     default_real_camera,
@@ -11,6 +18,19 @@ from stereo_sgm_obstacle.config import (
     default_uv_config,
 )
 from stereo_sgm_obstacle.metrics import evaluate_disparity, evaluate_segmentation
+from stereo_sgm_obstacle.pipeline import run_stereo_obstacle_pipeline
+from stereo_sgm_obstacle.rectification import (
+    RectificationResult,
+    rectify_stereo_pair,
+    triangulate_disparity,
+)
+from stereo_sgm_obstacle.sgm import (
+    aggregate_sgm_cost,
+    compute_sgm_disparity,
+    fill_occlusions,
+    left_right_consistency_check,
+    wta_disparity,
+)
 from stereo_sgm_obstacle.synthetic import (
     SyntheticObstacleSpec,
     SyntheticScene,
@@ -27,6 +47,13 @@ from stereo_sgm_obstacle.types import (
     SGMConfig,
     StereoCameraParams,
     UVDisparityConfig,
+)
+from stereo_sgm_obstacle.uv_disparity import (
+    compute_u_disparity,
+    compute_v_disparity,
+    detect_obstacles_3d,
+    fit_ground_plane_v_disparity,
+    segment_ground_and_obstacles,
 )
 
 __version__ = "0.1.0"
@@ -57,4 +84,23 @@ __all__ = [
     "compute_ssd_disparity",
     "evaluate_disparity",
     "evaluate_segmentation",
+    "RectificationResult",
+    "rectify_stereo_pair",
+    "triangulate_disparity",
+    "LUT16",
+    "compute_census_transform",
+    "compute_hamming_cost_volume",
+    "derive_right_cost_volume",
+    "compute_census_block_disparity",
+    "aggregate_sgm_cost",
+    "wta_disparity",
+    "left_right_consistency_check",
+    "fill_occlusions",
+    "compute_sgm_disparity",
+    "compute_v_disparity",
+    "fit_ground_plane_v_disparity",
+    "segment_ground_and_obstacles",
+    "compute_u_disparity",
+    "detect_obstacles_3d",
+    "run_stereo_obstacle_pipeline",
 ]
