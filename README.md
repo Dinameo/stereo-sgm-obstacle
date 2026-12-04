@@ -9,7 +9,7 @@
 ![Pytest 32 passed](https://img.shields.io/badge/Pytest-32_passed-16A34A?style=flat-square&logo=pytest&logoColor=white)
 ![License MIT](https://img.shields.io/badge/License-MIT-16A34A?style=flat-square)
 
-[Tổng quan](#tong-quan) · [Demo Trực quan](#demo-truc-quan) · [Kiến trúc & Toán học](#kien-truc-va-toan-hoc) · [Cài đặt & Quickstart](#cai-dat-va-quickstart) · [Tham chiếu CLI](#tham-chieu-cli) · [Thực nghiệm & Ablation](#thuc-nghiem-va-ablation) · [Cấu trúc Thư mục](#cau-truc-thu-muc) · [Dữ liệu & Trích dẫn](#du-lieu-va-trich-dan)
+[Demo Trực quan](#demo-truc-quan) · [Tổng quan](#tong-quan) · [Kiến trúc & Toán học](#kien-truc-va-toan-hoc) · [Cài đặt & Quickstart](#cai-dat-va-quickstart) · [Tham chiếu CLI](#tham-chieu-cli) · [Thực nghiệm & Ablation](#thuc-nghiem-va-ablation) · [Cấu trúc Thư mục](#cau-truc-thu-muc) · [Dữ liệu & Trích dẫn](#du-lieu-va-trich-dan)
 
 </div>
 
@@ -20,11 +20,11 @@
 
 ### 1. Đối sánh Bản đồ Độ lệch (Disparity Ablation: GT vs. SAD Baseline vs. Full SGM Pipeline)
 ![Đối sánh bản đồ độ lệch giữa Ground Truth, SAD Baseline và Full SGM Pipeline](docs/assets/02_disparity_ablation_comparison.png)
-*Trong điều kiện lệch phơi sáng bất đối xứng giữa 2 camera (`synthetic_illum_shift`, gain `1.10`, bias `+10.0`), **SAD Baseline** sụp đổ với sai số `17.6760 px` MAE (`88.297%` Bad-2.0), trong khi pipeline **Census + SGM + LRC + Subpixel** giữ vững **`0.2589 px` MAE (`0.500%` Bad-2.0)**. Trên cảnh thật **Middlebury Stereo 2003**, MAE giảm **4.75×** trên `cones` (`3.8662 -> 0.8139 px`) và **4.45×** trên `teddy` (`4.3508 -> 0.9785 px`).*
+> Trong điều kiện lệch phơi sáng bất đối xứng giữa 2 camera (`synthetic_illum_shift`, gain `1.10`, bias `+10.0`), **SAD Baseline** sụp đổ với sai số `17.6760 px` MAE (`88.297%` Bad-2.0), trong khi pipeline **Census + SGM + LRC + Subpixel** giữ vững **`0.2589 px` MAE (`0.500%` Bad-2.0)**. Trên cảnh thật **Middlebury Stereo 2003**, MAE giảm **4.75×** trên `cones` (`3.8662 -> 0.8139 px`) và **4.45×** trên `teddy` (`4.3508 -> 0.9785 px`).
 
 ### 2. Mô hình hóa Mặt đường V-Disparity, Phân đoạn U-Disparity & Định vị Vật cản 3D
 ![Mô hình hóa mặt đường V-Disparity, phân đoạn U-Disparity và hộp bao vật cản 3D](docs/assets/03_uv_disparity_obstacles_3d.png)
-*Không gian **V-Disparity** (Weighted RANSAC + WLS) khôi phục chính xác đường thẳng mặt đường $d_g(v) = a v + b$ với **`Ground F1 = 0.9438`**, kết hợp **U-Disparity** tách nền và tam giác hóa hình học giao cực để phát hiện chính xác **`4 / 4` vật cản 3D** (`Obstacle F1 = 0.8853`) trong hệ tọa độ camera $(X, Y, Z)$.*
+> Không gian **V-Disparity** (Weighted RANSAC + WLS) khôi phục chính xác đường thẳng mặt đường $d_g(v) = a v + b$ với **`Ground F1 = 0.9438`**, kết hợp **U-Disparity** tách nền và tam giác hóa hình học giao cực để phát hiện chính xác **`4 / 4` vật cản 3D** (`Obstacle F1 = 0.8853`) trong hệ tọa độ camera $(X, Y, Z)$.
 
 ---
 
@@ -65,15 +65,24 @@ flowchart TD
    - Mã hóa tương quan thứ tự cường độ lân cận $W \times W$ quanh pixel tâm $p$ thành chuỗi bit $B(p) = \bigotimes_{q \in \mathcal{N}(p)} \mathbb{I}[I(q) < I(p)]$. Chi phí khớp tại độ lệch $d$ là khoảng cách Hamming $C_L(y, x, d) = \text{popcount}\big(B_L(y, x) \oplus B_R(y, x - d)\big)$ tăng tốc bằng bảng tra `LUT16`.
 2. **Quy hoạch động Semi-Global Matching (`sgm.py`):**
    - Tích lũy chi phí theo từng hướng $\mathbf{r} \in \{4, 8\}$:
-     $$L_{\mathbf{r}}(\mathbf{p}, d) = C(\mathbf{p}, d) + \min\Big(L_{\mathbf{r}}(\mathbf{p}-\mathbf{r}, d),\; L_{\mathbf{r}}(\mathbf{p}-\mathbf{r}, d \pm 1) + P_1,\; \min_k L_{\mathbf{r}}(\mathbf{p}-\mathbf{r}, k) + P_2\Big) - \min_k L_{\mathbf{r}}(\mathbf{p}-\mathbf{r}, k)$$
+
+     $$
+     L_{\mathbf{r}}(\mathbf{p}, d) = C(\mathbf{p}, d) + \min\Big(L_{\mathbf{r}}(\mathbf{p}-\mathbf{r}, d),\; L_{\mathbf{r}}(\mathbf{p}-\mathbf{r}, d \pm 1) + P_1,\; \min_k L_{\mathbf{r}}(\mathbf{p}-\mathbf{r}, k) + P_2\Big) - \min_k L_{\mathbf{r}}(\mathbf{p}-\mathbf{r}, k)
+     $$
    - Tổng hợp toàn cục $S(\mathbf{p}, d) = \sum_{\mathbf{r}} L_{\mathbf{r}}(\mathbf{p}, d)$.
 3. **Tinh chỉnh Sub-pixel & Kiểm tra Nhất quán Trái–Phải (`sgm.py`):**
    - Nội suy parabol quanh $d^* = \arg\min_d S(\mathbf{p}, d)$:
-     $$d_{\text{sub}} = d^* - \frac{S(d^* + 1) - S(d^* - 1)}{2\big(S(d^* + 1) - 2S(d^*) + S(d^* - 1)\big)}$$
+
+     $$
+     d_{\text{sub}} = d^* - \frac{S(d^* + 1) - S(d^* - 1)}{2\big(S(d^* + 1) - 2S(d^*) + S(d^* - 1)\big)}
+     $$
    - Loại bỏ điểm che khuất khi $|d_L(y, x) - d_R(y, x - \text{round}(d_L))| > \tau_{\text{LRC}}$.
 4. **U/V-Disparity & Tam giác hóa 3D (`uv_disparity.py`, `pipeline.py`):**
    - Trong ảnh **V-Disparity** (histogram độ lệch theo từng hàng ảnh $v$), mặt phẳng đường ánh xạ thành đường thẳng $d_g(v) = a v + b$ (ước lượng bằng Weighted RANSAC + WLS). Các điểm thỏa $d(u, v) > d_g(v) + \Delta d$ được chiếu sang **U-Disparity** để gom cụm vật cản và tam giác hóa sang tọa độ 3D:
-     $$Z = \frac{f_x \cdot B}{d + d_{\text{offs}}}, \qquad X = \frac{(u - c_x) Z}{f_x}, \qquad Y = \frac{(v - c_y) Z}{f_y}$$
+
+     $$
+     Z = \frac{f_x \cdot B}{d + d_{\text{offs}}}, \qquad X = \frac{(u - c_x) Z}{f_x}, \qquad Y = \frac{(v - c_y) Z}{f_y}
+     $$
 
 ---
 
@@ -227,7 +236,7 @@ Bộ kiểm thử gồm **32 test cases** xác thực: Zero-AI AST & `pyproject.
 ## Bản quyền, Dữ liệu & Trích dẫn Học thuật
 
 - **Bản quyền mã nguồn:** Phân phối theo giấy phép **MIT License** (khai báo trong [`pyproject.toml`](pyproject.toml)).
-- **Middlebury Stereo 2003 (`cones`, `teddy` — quarter-size $450 \times 375$):** Cho phép sử dụng và công bố ảnh cùng bản đồ disparity kèm trích dẫn học thuật:
+- **Middlebury Stereo 2003** (`cones`, `teddy` — quarter-size `450×375`): Cho phép sử dụng và công bố ảnh cùng bản đồ disparity kèm trích dẫn học thuật:
   D. Scharstein & R. Szeliski (2003). *High-Accuracy Stereo Depth Maps Using Structured Light*. IEEE CVPR 2003.
 - **Middlebury Stereo 2014 (`Adirondack-perfect`, tùy chọn đánh giá 3D hiệu chuẩn):**
   D. Scharstein, H. Hirschmüller, Y. Kitajima, G. Krathwohl, N. Nešić, X. Wang, & P. Westling (2014). *High-Resolution Stereo Datasets with Subpixel-Accurate Ground Truth*. GCPR 2014.
