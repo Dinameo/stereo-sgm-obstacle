@@ -87,7 +87,58 @@ stereo-sgm-obstacle/
 
 ## 4. Mathematical Formulas & Real Dataset Specification
 
-> *Note: This section will be populated with the finalized mathematical derivations (Census, SGM recursion, parabolic subpixel, V-disparity road geometry, U-disparity thresholding) and verified public real-stereo dataset URLs once `Researcher1` completes the Phase 1 specification.*
+### 4.1 Epipolar Triangulation & 3D Back-Projection
+For a rectified stereo pair with focal length $f$, baseline $B$, principal point $(c_{x,L}, c_y)$, optional disparity offset $d_{\text{offs}}$ (default $0.0$), and disparity $d(u, v)$:
+
+$$
+Z = \frac{f \cdot B}{d + d_{\text{offs}}}, \qquad
+X = \frac{(u - c_{x,L}) \cdot Z}{f}, \qquad
+Y = \frac{(v - c_y) \cdot Z}{f}
+$$
+
+- **Validity guard:** $d \ge 1.0\text{ px}$ (pixels with $d < 1.0\text{ px}$ are excluded from 3D projection to prevent depth blow-up).
+
+### 4.2 Census Transform & Vectorized Hamming Cost Volume
+- **Default window:** $5 \times 5$ Census bit-string (24-bit packed in `uint32`).
+- **Optional window:** $7 \times 7$ Census bit-string (48-bit packed in `uint64`).
+- **Hamming distance:** Vectorized popcount via a precomputed 16-bit lookup table `LUT16` (65,536 `uint8` entries).
+- **Right-view cost reuse (zero recomputation):**
+
+$$
+C_R(y, x_R, d) = C_L(y, x_R + d, d)
+$$
+
+### 4.3 Semi-Global Matching (SGM) Aggregation
+- **Directions:** 4-path or 8-path dynamic programming along scanlines using an `int32` cost accumulator.
+- **Smoothness penalties:**
+  - Census $5 \times 5$: $P_1 = 8,\; P_2 = 32$ (optional gradient-adaptive $P_2$: $P_{2,\text{base}} = 40,\; P_{2,\min} = 12,\; \sigma_g = 10$).
+  - Census $7 \times 7$: $P_1 = 16,\; P_2 = 64$.
+
+### 4.4 Sub-pixel Refinement, LRC & Post-Processing
+- **Parabolic sub-pixel interpolation:** Fit a quadratic through $(S(d-1), S(d), S(d+1))$ with denominator guard $\varepsilon = 10^{-6}$ and offset clipped to $[-0.5, 0.5]$.
+- **Left-Right Consistency (LRC) check:** Reject occluded/mismatched pixels where $|D_L(y, x) - D_R(y, x - \text{round}(D_L(y, x)))| > \tau_{\text{lr}}$, with $\tau_{\text{lr}} = 1.0\text{ px}$.
+- **Hole filling & denoising:** Horizontal background interpolation for LRC-invalid pixels followed by a selective $3 \times 3$ median filter.
+
+### 4.5 U/V-Disparity Ground Modeling & 3D Obstacle Extraction
+- **V-Disparity ground plane fit:** Weighted RANSAC on V-disparity rows $v \in [0.4H, H-1]$ enforcing positive slope $a > 0$, horizon constraint $v_h < 0.7H$, and inlier threshold $\le 1.5\text{ px}$, followed by Weighted Least Squares (WLS) refit to obtain $d_{\text{ground}}(v) = a v + b$.
+- **Ground vs. Obstacle classification:**
+  - Ground mask: $|D(u, v) - d_{\text{ground}}(v)| \le 2.0\text{ px}$
+  - Obstacle mask: $D(u, v) > d_{\text{ground}}(v) + 2.5\text{ px}$
+- **U-Disparity obstacle segmentation:**
+  - Threshold: $\tau_u = \max(5, \lfloor 0.03 H \rfloor)$
+  - Morphological closing: $3 \times 5$ structuring element
+  - Connected components: `cv2.connectedComponentsWithStats` with minimum area $A_{\min} = 15$
+  - Robust bounding boxes: 2D bbox via 2%–98% percentiles; 3D bbox via 5%–95% percentiles.
+
+### 4.6 Verified Real-World Stereo Datasets (HTTP 200)
+- **Middlebury Stereo 2003 (Quarter-size $450 \times 375$, `disp2.png` scale factor `4.0`, `0` = unknown, $D_{\max} = 64$):**
+  - `cones`: `https://vision.middlebury.edu/stereo/data/scenes2003/newdata/cones/{im2.png,im6.png,disp2.png,disp6.png}` (or archive `cones-png-2.zip`)
+  - `teddy`: `https://vision.middlebury.edu/stereo/data/scenes2003/newdata/teddy/{im2.png,im6.png,disp2.png,disp6.png}` (or archive `teddy-png-2.zip`)
+- **Middlebury Stereo 2014 (optional calibrated 3D evaluation):**
+  - `Adirondack-perfect` (`im0.png`, `im1.png`, `disp0.pfm`, `calib.txt`)
+- **License & Citation:** Middlebury Stereo Datasets permit academic/non-commercial use and publication of images and disparity results with attribution:
+  - D. Scharstein and R. Szeliski, *"High-Accuracy Stereo Depth Maps Using Structured Light,"* IEEE CVPR 2003.
+  - D. Scharstein et al., *"High-Resolution Stereo Datasets with Subpixel-Accurate Ground Truth,"* GCPR 2014.
 
 ---
 

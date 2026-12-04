@@ -89,6 +89,10 @@ Planned subcommands:
 
 ---
 
-## Documentation
+## Documentation & Dataset Attribution
 
-See [docs/plan.md](docs/plan.md) for the full 5-phase engineering specification, acceptance criteria, and Git branching workflow.
+See [docs/plan.md](docs/plan.md) for the full 5-phase engineering specification, verified mathematical formulas, acceptance criteria, and Git branching workflow.
+
+### Real-World Benchmark Datasets
+- **Middlebury Stereo 2003** (`cones`, `teddy` quarter-size $450 \times 375$): D. Scharstein and R. Szeliski, *"High-Accuracy Stereo Depth Maps Using Structured Light,"* IEEE CVPR 2003.
+- **Middlebury Stereo 2014** (`Adirondack-perfect`, optional 3D calibrated evaluation): D. Scharstein et al., *"High-Resolution Stereo Datasets with Subpixel-Accurate Ground Truth,"* GCPR 2014.
