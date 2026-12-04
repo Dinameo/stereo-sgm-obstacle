@@ -7,7 +7,7 @@ name = "stereo-sgm-obstacle"
 version = "0.1.0"
 description = "Pure mathematical stereo vision (Census + SGM + LRC + Subpixel + U/V-Disparity) for 3D obstacle detection with 0% AI/ML/DL."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 authors = [
     { name = "Dinameo" },

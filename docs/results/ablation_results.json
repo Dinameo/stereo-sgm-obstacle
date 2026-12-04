@@ -1,0 +1,370 @@
+{
+  "seed": 42,
+  "methods": [
+    "SAD Baseline",
+    "Census Block",
+    "Census + SGM",
+    "Census + SGM + LRC + Subpixel + UV-Disparity"
+  ],
+  "dataset_manifest": {
+    "dataset": "Middlebury Stereo 2003 (Quarter-size 450x375)",
+    "disparity_scale": 4.0,
+    "unknown_disparity_value": 0,
+    "max_disparity": 64,
+    "license_and_citation": "Middlebury Stereo Datasets \u2014 permission granted to use and publish images & disparity maps with citation: D. Scharstein and R. Szeliski, 'High-Accuracy Stereo Depth Maps Using Structured Light,' IEEE CVPR 2003.",
+    "total_files": 8,
+    "unique_sha256_count": 8,
+    "files": [
+      {
+        "scene": "cones",
+        "file": "im2.png",
+        "relative_path": "cones/im2.png",
+        "url": "https://vision.middlebury.edu/stereo/data/scenes2003/newdata/cones/im2.png",
+        "bytes": 362946,
+        "shape": [
+          375,
+          450,
+          3
+        ],
+        "dtype": "uint8",
+        "sha256": "e9875cec273b9c7a36ab8a0556b5c8451dd90cf50b5c8f30f4ab3bc8f201da92"
+      },
+      {
+        "scene": "cones",
+        "file": "im6.png",
+        "relative_path": "cones/im6.png",
+        "url": "https://vision.middlebury.edu/stereo/data/scenes2003/newdata/cones/im6.png",
+        "bytes": 364420,
+        "shape": [
+          375,
+          450,
+          3
+        ],
+        "dtype": "uint8",
+        "sha256": "a3795d564445b1e041a88fec490d4140efec87c9a4c64c1b56f7240c3a4fc727"
+      },
+      {
+        "scene": "cones",
+        "file": "disp2.png",
+        "relative_path": "cones/disp2.png",
+        "url": "https://vision.middlebury.edu/stereo/data/scenes2003/newdata/cones/disp2.png",
+        "bytes": 29279,
+        "shape": [
+          375,
+          450
+        ],
+        "dtype": "uint8",
+        "sha256": "d082b192d7893ef597dfaa9af5c7fea9cb0196808be42d40b80fbf47bb96f561"
+      },
+      {
+        "scene": "cones",
+        "file": "disp6.png",
+        "relative_path": "cones/disp6.png",
+        "url": "https://vision.middlebury.edu/stereo/data/scenes2003/newdata/cones/disp6.png",
+        "bytes": 29456,
+        "shape": [
+          375,
+          450
+        ],
+        "dtype": "uint8",
+        "sha256": "0300ae8e912e700337b3cbcc5c767d381844a0a50f40aa23e4340b19d28452fe"
+      },
+      {
+        "scene": "teddy",
+        "file": "im2.png",
+        "relative_path": "teddy/im2.png",
+        "url": "https://vision.middlebury.edu/stereo/data/scenes2003/newdata/teddy/im2.png",
+        "bytes": 342036,
+        "shape": [
+          375,
+          450,
+          3
+        ],
+        "dtype": "uint8",
+        "sha256": "092142723fd63f1f4867daaf66d85e8228a4fe2c704becd0091b7b599e618f00"
+      },
+      {
+        "scene": "teddy",
+        "file": "im6.png",
+        "relative_path": "teddy/im6.png",
+        "url": "https://vision.middlebury.edu/stereo/data/scenes2003/newdata/teddy/im6.png",
+        "bytes": 343316,
+        "shape": [
+          375,
+          450,
+          3
+        ],
+        "dtype": "uint8",
+        "sha256": "b13366171eaa15cbb30c1cfb6bb0d18bec7a3977c92c49a641245dc40f75ec9b"
+      },
+      {
+        "scene": "teddy",
+        "file": "disp2.png",
+        "relative_path": "teddy/disp2.png",
+        "url": "https://vision.middlebury.edu/stereo/data/scenes2003/newdata/teddy/disp2.png",
+        "bytes": 26939,
+        "shape": [
+          375,
+          450
+        ],
+        "dtype": "uint8",
+        "sha256": "695e92dd08819e82e22a0001cd5a34e67859246475db5df38a0ab55e66d1f412"
+      },
+      {
+        "scene": "teddy",
+        "file": "disp6.png",
+        "relative_path": "teddy/disp6.png",
+        "url": "https://vision.middlebury.edu/stereo/data/scenes2003/newdata/teddy/disp6.png",
+        "bytes": 27301,
+        "shape": [
+          375,
+          450
+        ],
+        "dtype": "uint8",
+        "sha256": "53da1af1e01089d806109713aed342179b4deae2caa8157e1a119f22f306395e"
+      }
+    ]
+  },
+  "results": [
+    {
+      "scene": "synthetic_clean",
+      "method": "SAD Baseline",
+      "mae_px": 0.4774,
+      "rmse_px": 2.3954,
+      "bad_1_pct": 2.278,
+      "bad_2_pct": 1.694,
+      "bad_3_pct": 1.393,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 23.41
+    },
+    {
+      "scene": "synthetic_clean",
+      "method": "Census Block",
+      "mae_px": 0.4197,
+      "rmse_px": 1.8673,
+      "bad_1_pct": 2.315,
+      "bad_2_pct": 1.587,
+      "bad_3_pct": 1.165,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 74.33
+    },
+    {
+      "scene": "synthetic_clean",
+      "method": "Census + SGM",
+      "mae_px": 0.3147,
+      "rmse_px": 0.9859,
+      "bad_1_pct": 1.223,
+      "bad_2_pct": 0.541,
+      "bad_3_pct": 0.425,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 272.42
+    },
+    {
+      "scene": "synthetic_clean",
+      "method": "Census + SGM + LRC + Subpixel + UV-Disparity",
+      "mae_px": 0.2109,
+      "rmse_px": 0.812,
+      "bad_1_pct": 0.838,
+      "bad_2_pct": 0.425,
+      "bad_3_pct": 0.344,
+      "ground_iou": 0.8915,
+      "ground_f1": 0.9426,
+      "obstacle_iou": 0.7972,
+      "obstacle_f1": 0.8872,
+      "detected_obstacles": 4,
+      "runtime_ms": 566.08
+    },
+    {
+      "scene": "synthetic_illum_shift",
+      "method": "SAD Baseline",
+      "mae_px": 17.676,
+      "rmse_px": 22.9806,
+      "bad_1_pct": 93.962,
+      "bad_2_pct": 88.297,
+      "bad_3_pct": 84.345,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 16.89
+    },
+    {
+      "scene": "synthetic_illum_shift",
+      "method": "Census Block",
+      "mae_px": 0.4392,
+      "rmse_px": 1.8487,
+      "bad_1_pct": 2.934,
+      "bad_2_pct": 1.708,
+      "bad_3_pct": 1.194,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 70.32
+    },
+    {
+      "scene": "synthetic_illum_shift",
+      "method": "Census + SGM",
+      "mae_px": 0.353,
+      "rmse_px": 1.0241,
+      "bad_1_pct": 2.604,
+      "bad_2_pct": 0.653,
+      "bad_3_pct": 0.468,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 273.71
+    },
+    {
+      "scene": "synthetic_illum_shift",
+      "method": "Census + SGM + LRC + Subpixel + UV-Disparity",
+      "mae_px": 0.2589,
+      "rmse_px": 0.8885,
+      "bad_1_pct": 1.648,
+      "bad_2_pct": 0.5,
+      "bad_3_pct": 0.41,
+      "ground_iou": 0.8936,
+      "ground_f1": 0.9438,
+      "obstacle_iou": 0.7941,
+      "obstacle_f1": 0.8853,
+      "detected_obstacles": 4,
+      "runtime_ms": 630.67
+    },
+    {
+      "scene": "middlebury_cones",
+      "method": "SAD Baseline",
+      "mae_px": 3.8662,
+      "rmse_px": 9.9874,
+      "bad_1_pct": 26.936,
+      "bad_2_pct": 23.65,
+      "bad_3_pct": 21.116,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 41.95
+    },
+    {
+      "scene": "middlebury_cones",
+      "method": "Census Block",
+      "mae_px": 3.2884,
+      "rmse_px": 10.1158,
+      "bad_1_pct": 15.793,
+      "bad_2_pct": 14.833,
+      "bad_3_pct": 13.9,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 271.36
+    },
+    {
+      "scene": "middlebury_cones",
+      "method": "Census + SGM",
+      "mae_px": 3.085,
+      "rmse_px": 10.156,
+      "bad_1_pct": 14.341,
+      "bad_2_pct": 12.779,
+      "bad_3_pct": 11.819,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 651.02
+    },
+    {
+      "scene": "middlebury_cones",
+      "method": "Census + SGM + LRC + Subpixel + UV-Disparity",
+      "mae_px": 0.8139,
+      "rmse_px": 2.5688,
+      "bad_1_pct": 9.808,
+      "bad_2_pct": 7.776,
+      "bad_3_pct": 6.656,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 1313.25
+    },
+    {
+      "scene": "middlebury_teddy",
+      "method": "SAD Baseline",
+      "mae_px": 4.3508,
+      "rmse_px": 9.7747,
+      "bad_1_pct": 30.245,
+      "bad_2_pct": 26.511,
+      "bad_3_pct": 23.806,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 40.92
+    },
+    {
+      "scene": "middlebury_teddy",
+      "method": "Census Block",
+      "mae_px": 3.7075,
+      "rmse_px": 9.7103,
+      "bad_1_pct": 20.825,
+      "bad_2_pct": 18.426,
+      "bad_3_pct": 16.813,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 248.31
+    },
+    {
+      "scene": "middlebury_teddy",
+      "method": "Census + SGM",
+      "mae_px": 3.1706,
+      "rmse_px": 9.0828,
+      "bad_1_pct": 17.156,
+      "bad_2_pct": 14.325,
+      "bad_3_pct": 13.047,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 641.77
+    },
+    {
+      "scene": "middlebury_teddy",
+      "method": "Census + SGM + LRC + Subpixel + UV-Disparity",
+      "mae_px": 0.9785,
+      "rmse_px": 3.7813,
+      "bad_1_pct": 14.106,
+      "bad_2_pct": 8.291,
+      "bad_3_pct": 5.31,
+      "ground_iou": null,
+      "ground_f1": null,
+      "obstacle_iou": null,
+      "obstacle_f1": null,
+      "detected_obstacles": null,
+      "runtime_ms": 1253.27
+    }
+  ]
+}

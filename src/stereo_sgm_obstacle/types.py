@@ -22,6 +22,7 @@ class StereoCameraParams:
     height: int
     camera_height_m: float = 1.2
     pitch_rad: float = 0.0
+    disparity_offset: float = 0.0
 
     def __post_init__(self) -> None:
         if self.fx <= 0.0 or self.fy <= 0.0:
@@ -53,6 +54,11 @@ class SGMConfig:
     uniqueness_ratio: float = 0.05
     subpixel_refinement: bool = True
     median_filter_size: int = 3
+    use_lrc: bool = True
+    fill_occlusions: bool = True
+    adaptive_p2: bool = False
+    p2_min: float = 12.0
+    gradient_sigma: float = 10.0
 
     def __post_init__(self) -> None:
         if self.min_disparity < 0:
@@ -119,7 +125,14 @@ class DisparityResult:
     disparity_right: NDArray[np.float32] | None = None
     valid_mask: NDArray[np.bool_] | None = None
     occluded_mask: NDArray[np.bool_] | None = None
+    runtime_ms: float = 0.0
+    method: str = ""
     metadata: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def disparity(self) -> NDArray[np.float32]:
+        """Alias for the primary (left-view) disparity map."""
+        return self.disparity_left
 
 
 @dataclass(frozen=True)
@@ -167,7 +180,9 @@ class PipelineOutput:
     v_disparity: NDArray[np.int32] | None = None
     u_disparity: NDArray[np.int32] | None = None
     ground_model: GroundPlaneModel | None = None
+    ground_mask: NDArray[np.bool_] | None = None
     obstacle_mask: NDArray[np.bool_] | None = None
     depth_map_m: NDArray[np.float32] | None = None
+    points_3d: NDArray[np.float32] | None = None
     obstacles: list[Obstacle3D] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
